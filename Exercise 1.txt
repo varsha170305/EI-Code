@@ -1,0 +1,227 @@
+Exercise 1
+# ================================
+# Design Pattern Demonstrations
+# ================================
+
+# ---------- Behavioral Patterns ----------
+
+# 1. Observer Pattern – Weather Station
+class WeatherStation:
+    def __init__(self):
+        self._observers = []
+        self._temperature = None
+
+    def add_observer(self, observer):
+        self._observers.append(observer)
+
+    def set_temperature(self, temp):
+        self._temperature = temp
+        self.notify_observers()
+
+    def notify_observers(self):
+        for obs in self._observers:
+            obs.update(self._temperature)
+
+
+class PhoneDisplay:
+    def update(self, temp):
+        print(f"📱 Phone Display: Temperature updated to {temp}°C")
+
+
+class TVDisplay:
+    def update(self, temp):
+        print(f"📺 TV Display: Temperature updated to {temp}°C")
+
+
+def demo_observer():
+    station = WeatherStation()
+    station.add_observer(PhoneDisplay())
+    station.add_observer(TVDisplay())
+    station.set_temperature(30)
+    station.set_temperature(35)
+
+
+# 2. Strategy Pattern – Payment System
+class PaymentStrategy:
+    def pay(self, amount):
+        pass
+
+class CreditCardPayment(PaymentStrategy):
+    def pay(self, amount):
+        print(f"💳 Paid {amount} using Credit Card")
+
+class PayPalPayment(PaymentStrategy):
+    def pay(self, amount):
+        print(f"📧 Paid {amount} using PayPal")
+
+class UPIPayment(PaymentStrategy):
+    def pay(self, amount):
+        print(f"📱 Paid {amount} using UPI")
+
+class ShoppingCart:
+    def __init__(self, payment_strategy):
+        self.payment_strategy = payment_strategy
+
+    def checkout(self, amount):
+        self.payment_strategy.pay(amount)
+
+
+def demo_strategy():
+    cart1 = ShoppingCart(CreditCardPayment())
+    cart1.checkout(500)
+    cart2 = ShoppingCart(UPIPayment())
+    cart2.checkout(250)
+
+
+# ---------- Creational Patterns ----------
+
+# 3. Singleton Pattern – Logger
+class Logger:
+    _instance = None
+
+    def __new__(cls):
+        if cls._instance is None:
+            print("🆕 Creating new Logger instance")
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
+    def log(self, message):
+        print(f"[LOG]: {message}")
+
+
+def demo_singleton():
+    logger1 = Logger()
+    logger2 = Logger()
+    logger1.log("System started")
+    logger2.log("User logged in")
+    print("logger1 is logger2?", logger1 is logger2)
+
+
+# 4. Factory Method Pattern – Shape Creator
+class Shape:
+    def draw(self):
+        pass
+
+class Circle(Shape):
+    def draw(self):
+        print("⚪ Drawing a Circle")
+
+class Square(Shape):
+    def draw(self):
+        print("⬛ Drawing a Square")
+
+class ShapeFactory:
+    def create_shape(self, shape_type):
+        if shape_type == "circle":
+            return Circle()
+        elif shape_type == "square":
+            return Square()
+        else:
+            raise ValueError("Unknown shape")
+
+
+def demo_factory():
+    factory = ShapeFactory()
+    shape1 = factory.create_shape("circle")
+    shape1.draw()
+    shape2 = factory.create_shape("square")
+    shape2.draw()
+
+
+# ---------- Structural Patterns ----------
+
+# 5. Adapter Pattern – Plug Adapter
+class EuropeanPlug:
+    def supply_power(self):
+        return "⚡ Power from European Plug"
+
+class IndianSocket:
+    def provide_power(self, plug):
+        print(f"🔌 Using socket with: {plug.supply_power()}")
+
+class PlugAdapter:
+    def __init__(self, euro_plug):
+        self.euro_plug = euro_plug
+
+    def supply_power(self):
+        return f"{self.euro_plug.supply_power()} via Adapter"
+
+
+def demo_adapter():
+    euro_plug = EuropeanPlug()
+    adapter = PlugAdapter(euro_plug)
+    socket = IndianSocket()
+    socket.provide_power(adapter)
+
+
+# 6. Decorator Pattern – Coffee Shop
+class Coffee:
+    def cost(self):
+        return 50
+    def description(self):
+        return "Simple Coffee"
+
+class CoffeeDecorator(Coffee):
+    def __init__(self, coffee):
+        self._coffee = coffee
+    def cost(self):
+        return self._coffee.cost()
+    def description(self):
+        return self._coffee.description()
+
+class Milk(CoffeeDecorator):
+    def cost(self):
+        return super().cost() + 10
+    def description(self):
+        return super().description() + " + Milk"
+
+class Sugar(CoffeeDecorator):
+    def cost(self):
+        return super().cost() + 5
+    def description(self):
+        return super().description() + " + Sugar"
+
+
+def demo_decorator():
+    coffee = Coffee()
+    print(coffee.description(), "=", coffee.cost())
+    coffee = Milk(coffee)
+    coffee = Sugar(coffee)
+    print(coffee.description(), "=", coffee.cost())
+
+
+# ---------- Main Menu ----------
+def main():
+    while True:
+        print("\n===== Design Pattern Demos =====")
+        print("1. Observer Pattern")
+        print("2. Strategy Pattern")
+        print("3. Singleton Pattern")
+        print("4. Factory Pattern")
+        print("5. Adapter Pattern")
+        print("6. Decorator Pattern")
+        print("0. Exit")
+        
+        choice = input("Choose a demo: ")
+        
+        if choice == "1":
+            demo_observer()
+        elif choice == "2":
+            demo_strategy()
+        elif choice == "3":
+            demo_singleton()
+        elif choice == "4":
+            demo_factory()
+        elif choice == "5":
+            demo_adapter()
+        elif choice == "6":
+            demo_decorator()
+        elif choice == "0":
+            print("Exiting...")
+            break
+        else:
+            print("Invalid choice. Try again.")
+
+
+if __name__ == "__main__":
+    main()

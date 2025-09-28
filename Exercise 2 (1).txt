@@ -1,0 +1,171 @@
+"""
+Astronaut Daily Schedule Organizer
+-----------------------------------
+Console-based CRUD scheduler with design patterns:
+- Singleton (ScheduleManager)
+- Factory (TaskFactory)
+- Observer (ConflictNotifier)
+"""
+
+from datetime import datetime
+
+# ---------------------------
+# Observer Pattern
+# ---------------------------
+class Observer:
+    def update(self, message: str):
+        pass
+
+
+class ConflictNotifier(Observer):
+    def update(self, message: str):
+        print(f"⚠️ Conflict Notification: {message}")
+
+
+# ---------------------------
+# Task Model
+# ---------------------------
+class Task:
+    def __init__(self, description: str, start_time: str, end_time: str, priority: str):
+        self.description = description
+        self.start_time = self._validate_time(start_time)
+        self.end_time = self._validate_time(end_time)
+        self.priority = priority
+        self.completed = False
+
+    def _validate_time(self, time_str: str):
+        try:
+            return datetime.strptime(time_str, "%H:%M")
+        except ValueError:
+            raise ValueError("Error: Invalid time format. Use HH:MM (24-hour).")
+
+    def __str__(self):
+        status = "✓" if self.completed else ""
+        return f"{self.start_time.strftime('%H:%M')} - {self.end_time.strftime('%H:%M')}: {self.description} [{self.priority}] {status}"
+
+
+# ---------------------------
+# Factory Pattern
+# ---------------------------
+class TaskFactory:
+    def create_task(self, description, start_time, end_time, priority):
+        return Task(description, start_time, end_time, priority)
+
+
+# ---------------------------
+# Singleton Pattern
+# ---------------------------
+class ScheduleManager:
+    _instance = None
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._tasks = []
+            cls._instance._observers = []
+        return cls._instance
+
+    def add_observer(self, observer: Observer):
+        self._observers.append(observer)
+
+    def notify_observers(self, message: str):
+        for obs in self._observers:
+            obs.update(message)
+
+    def add_task(self, task: Task):
+        # Check conflicts
+        for t in self._tasks:
+            if not (task.end_time <= t.start_time or task.start_time >= t.end_time):
+                self.notify_observers(f"Task conflicts with existing task '{t.description}'")
+                return
+        self._tasks.append(task)
+        print("✅ Task added successfully. No conflicts.")
+
+    def remove_task(self, description: str):
+        for t in self._tasks:
+            if t.description == description:
+                self._tasks.remove(t)
+                print("🗑️ Task removed successfully.")
+                return
+        print("❌ Error: Task not found.")
+
+    def view_tasks(self):
+        if not self._tasks:
+            print("📋 No tasks scheduled for the day.")
+            return
+        for t in sorted(self._tasks, key=lambda x: x.start_time):
+            print(t)
+
+    def mark_completed(self, description: str):
+        for t in self._tasks:
+            if t.description == description:
+                t.completed = True
+                print(f"✅ Task '{description}' marked as completed.")
+                return
+        print("❌ Error: Task not found.")
+
+    def view_by_priority(self, priority: str):
+        filtered = [t for t in self._tasks if t.priority.lower() == priority.lower()]
+        if not filtered:
+            print(f"No tasks found with priority {priority}.")
+        else:
+            for t in filtered:
+                print(t)
+
+
+# ---------------------------
+# Console UI
+# ---------------------------
+def main():
+    factory = TaskFactory()
+    manager = ScheduleManager()
+    manager.add_observer(ConflictNotifier())
+
+    while True:
+        print("\n===== Astronaut Daily Schedule Organizer =====")
+        print("1. Add Task")
+        print("2. Remove Task")
+        print("3. View All Tasks")
+        print("4. Mark Task as Completed")
+        print("5. View Tasks by Priority")
+        print("0. Exit")
+
+        choice = input("Enter choice: ")
+
+        try:
+            if choice == "1":
+                desc = input("Task description: ")
+                start = input("Start time (HH:MM): ")
+                end = input("End time (HH:MM): ")
+                priority = input("Priority (High/Medium/Low): ")
+                task = factory.create_task(desc, start, end, priority)
+                manager.add_task(task)
+
+            elif choice == "2":
+                desc = input("Enter task description to remove: ")
+                manager.remove_task(desc)
+
+            elif choice == "3":
+                manager.view_tasks()
+
+            elif choice == "4":
+                desc = input("Enter task description to mark as completed: ")
+                manager.mark_completed(desc)
+
+            elif choice == "5":
+                priority = input("Enter priority to filter (High/Medium/Low): ")
+                manager.view_by_priority(priority)
+
+            elif choice == "0":
+                print("👋 Exiting Schedule Organizer.")
+                break
+
+            else:
+                print("❌ Invalid choice, try again.")
+
+        except Exception as e:
+            print(e)
+
+
+if __name__ == "__main__":
+    main()
